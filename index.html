@@ -4463,9 +4463,9 @@ if (root) (async () => {
     box(.12, 3.4, .12, zinc, 8.47, 1.7, 5.49, main);
     const sign = M('#fff', { map: canvasTex((ctx,n) => {
       ctx.fillStyle = '#603522'; ctx.fillRect(0, 0, n, n);
-      ctx.fillStyle = '#ffe5be'; ctx.font = '40px sans-serif'; ctx.fillText('CAFE', 24, 142);
-      ctx.font = 'bold 79px sans-serif'; ctx.fillText('1941', 120, 142, 118);
-      ctx.fillRect(24, 160, 211, 4);
+      ctx.fillStyle = '#ffe5be'; ctx.font = 'bold 58px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('STUDIO1941', n / 2, 142, n - 36);
+      ctx.fillRect(18, 160, n - 36, 4);
     }, 1, 1, 256) });
     box(1.05, .62, .06, sign, 7.56, 1.92, 5.44, main);
     box(.19, .34, .14, C.lamp, 7.56, 2.65, 5.47, main);

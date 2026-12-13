@@ -1033,6 +1033,9 @@
   #s1941 .price :is(td,th:not(:first-child)){text-align:right;padding-right:0;vertical-align:middle;}
   #s1941 .price th:first-child{padding-left:0;}
   #s1941 .specs .de{word-break:keep-all;text-wrap:pretty;}
+  #s1941 .specs .ca{white-space:normal;word-break:keep-all;text-wrap:pretty;}
+  #s1941 .price thead small span{display:block;}
+  @media(max-width:390px){#s1941 .specs .row{grid-template-columns:92px 1fr;column-gap:10px;}}
   #s1941 .price tbody tr:last-child > *{border-bottom-color:var(--ink);}
   #s1941 .price tfoot th{font-size:14px;vertical-align:middle;}
   #s1941 .price tfoot td{font-size:16px;font-weight:600;}
@@ -1872,7 +1875,7 @@
       <div class="sr-grid">
         <a class="sr-card" href="/studio1941" data-page="s1941" data-region="mountain">
           <div class="ph" data-lazybg="images/s1941-terrace-main-05.jpg"></div>
-          <div class="nm">STUDIO 1941</div><div class="lo">경기 수원 · 1941년 한옥</div><div class="lo">A동 · B동 · 테라스</div><div class="cap">전체 최대 35명</div>
+          <div class="nm">STUDIO 1941</div><div class="lo">경기 수원 · 1941년 한옥</div><div class="lo">A동 · B동 · 테라스</div><div class="cap">일반 최대 35명 · 36~70명 야외 행사 별도 상담</div>
         </a>
         <a class="sr-card" href="/dadaforest" data-page="forest" data-region="forest">
           <div class="ph" data-lazybg="images/forest-deck-01.jpg"></div>
@@ -1934,7 +1937,7 @@
         <span class="ex-sun2"></span>
       </div>
       <div class="ex-find" id="exFind" role="group" aria-label="모임 조건으로 공간 찾기">
-        <label>인원 <select data-f="people"><option value="">선택 안 함</option><option value="10">10명 이하</option><option value="15">11~15명</option><option value="20">16~20명</option><option value="25">21~25명</option><option value="35">26~35명</option><option value="36">36명 이상</option></select></label>
+        <label>인원 <select data-f="people"><option value="">선택 안 함</option><option value="10">10명 이하</option><option value="12">11~12명</option><option value="15">13~15명</option><option value="20">16~20명</option><option value="23">21~23명</option><option value="25">24~25명</option><option value="30">26~30명</option><option value="35">31~35명</option><option value="70">36~70명</option><option value="71">71명 이상</option></select></label>
         <label>용도 <select data-f="use"><option value="">전체</option><option>워크숍</option><option>수업·클래스</option><option>소모임</option><option>사외 모임</option><option>촬영</option><option>전시·팝업</option><option>공연</option><option>요가·명상</option></select></label>
         <label>시간대 <select data-f="slot"><option value="">전체</option><option>오전</option><option>오후</option><option>야간</option></select></label>
         <button type="button" data-f="reset">초기화</button>
@@ -2026,12 +2029,12 @@
           </thead>
           <tbody>
             <tr><th scope="row">위치</th><td>경기 수원 광교산</td><td>강원 평창</td><td>강원 강릉 구도심</td></tr>
-            <tr><th scope="row">실내</th><td>A동 20평 · 최대 25명<br>B동 8평 · 최대 12명<br>전체 최대 35명</td><td>A동 20평 · 최대 15명<br>B동 15평 · 최대 10명</td><td>실내 홀<br><span class="todo">면적·인원 입력</span></td></tr>
-            <tr><th scope="row">야외</th><td>A동 메인 테라스 30평<br>B동 느티나무 테라스 30평</td><td>자작나무 숲 500평<br>살구나무 광장 · 테라스 각 30평</td><td>중정(마당)</td></tr>
+            <tr><th scope="row">실내</th><td>A동 20평 · 권장 20명 · 최대 23명<br>B동 8평 · 권장 10명 · 최대 12명<br>전체 권장 30명 · 최대 35명</td><td>A동 20평 · 최대 15명<br>B동 15평 · 최대 10명</td><td>실내 홀<br><span class="todo">면적·인원 입력</span></td></tr>
+            <tr><th scope="row">야외</th><td>A동 메인 테라스 30평<br>B동 느티나무 테라스 30평<br>일반 예약은 테라스 이용 인원 포함<br>36~70명 야외 행사는 사전 상담<br>겨울 제외 · 별도 견적</td><td>자작나무 숲 500평<br>살구나무 광장 · 테라스 각 30평</td><td>중정(마당)</td></tr>
             <tr><th scope="row">이용 시간</th><td>09:00–21:00<br>최소 3시간 · 1시간 단위</td><td>12:00–18:00<br>18:00–22:00</td><td><span class="todo">입력</span></td></tr>
             <tr><th scope="row">주차</th><td>A동 6대 · B동 4대<br>전체 최대 10대</td><td>20대</td><td><span class="todo">입력</span></td></tr>
             <tr><th scope="row">추천 용도</th><td>스몰웨딩 · 기업행사 · 문화행사 · 촬영</td><td>워크숍 · 사외 모임 · 요가·명상</td><td>전시 · 공연 · 수업 · 워크숍 · 팝업 · 촬영</td></tr>
-            <tr><th scope="row">요금</th><td>시간당 대관료<br>A동 30,000~70,000원<br>B동 20,000~35,000원<br>전체 50,000~105,000원</td><td><span class="todo">입력</span></td><td><span class="todo">입력</span></td></tr>
+            <tr><th scope="row">요금</th><td>일반 대여 시간당 요금<br>A동 30,000~70,000원<br>B동 20,000~35,000원<br>전체 50,000~105,000원</td><td><span class="todo">입력</span></td><td><span class="todo">입력</span></td></tr>
             <tr><th scope="row">예약</th><td>전화 문의</td><td>전화 문의</td><td>전화 문의</td></tr>
           </tbody>
         </table>
@@ -2081,9 +2084,9 @@
     <div class="d-sec">
       <h3>SPACES</h3>
       <div class="specs">
-        <div class="row"><span class="nm">A동 · 메인홀</span><span class="de"><b>주방 · 셀프바 · 공용 화장실</b><small>빔프로젝터 · 건반피아노 · 블루투스&nbsp;스피커 · <span style="white-space:nowrap">얼음 냉온정수기</span></small></span><span class="ca">20평 · 최대 25명</span></div>
-        <div class="row"><span class="nm">B동 · 소모임 홀</span><span class="de"><b>부속홀</b><small>빔프로젝터 · 건반피아노 · 블루투스&nbsp;스피커</small></span><span class="ca">8평 · 최대 12명</span></div>
-        <div class="row"><span class="nm">전체 대여</span><span class="de">A동과 B동 · 테라스 두 곳</span><span class="ca">최대 35명</span></div>
+        <div class="row"><span class="nm">A동 · 메인홀</span><span class="de"><b>주방 · 셀프바 · 공용 화장실</b><small>빔프로젝터 · 건반피아노 · 블루투스&nbsp;스피커 · <span style="white-space:nowrap">얼음 냉온정수기</span></small></span><span class="ca">20평 · 권장 20명 · 최대 23명</span></div>
+        <div class="row"><span class="nm">B동 · 소모임 홀</span><span class="de"><b>부속홀</b><small>빔프로젝터 · 건반피아노 · 블루투스&nbsp;스피커</small></span><span class="ca">8평 · 권장 10명 · 최대 12명</span></div>
+        <div class="row"><span class="nm">전체 대여</span><span class="de">A동과 B동 · 테라스 두 곳<small>일반 예약은 테라스 이용 인원을 포함합니다.</small></span><span class="ca">권장 30명 · 최대 35명</span></div>
         <div class="row"><span class="nm">메인 테라스</span><span class="de">A동 예약 시 무료 이용</span><span class="ca">30평</span></div>
         <div class="row"><span class="nm">느티나무 테라스</span><span class="de">B동 예약 시 무료 이용</span><span class="ca">30평</span></div>
         <div class="row"><span class="nm">테라스 공용</span><span class="de">웨딩 스크린 · 웨딩 테이블</span><span class="ca"></span></div>
@@ -2147,11 +2150,11 @@
       <h3>RESERVATION</h3>
       <div class="price-wrap">
         <table class="price">
-          <caption>09:00~21:00 · 최소 3시간 · 1시간 단위</caption>
+          <caption>일반 대여 · 09:00~21:00 · 최소 3시간 · 1시간 단위</caption>
           <thead>
             <tr><th scope="col">시간당 요금<small>원 단위</small></th>
-              <th scope="col">A동<small>최대 25명</small></th><th scope="col">B동<small>최대 12명</small></th>
-              <th scope="col">전체<small>최대 35명</small></th></tr>
+              <th scope="col">A동<small><span>권장 20명</span>최대 23명</small></th><th scope="col">B동<small><span>권장 10명</span>최대 12명</small></th>
+              <th scope="col">전체<small><span>권장 30명</span>최대 35명</small></th></tr>
           </thead>
           <tbody>
             <tr><th scope="row">평일<small>09:00~13:00</small></th><td>30,000</td><td>20,000</td><td>50,000</td></tr>
@@ -2170,8 +2173,10 @@
         <li><b>테라스 공용</b> 웨딩 스크린 · 웨딩 테이블</li>
       </ul>
       <dl class="d-loc rental-terms">
-        <div><dt>예약 확정</dt><dd>오후 1시를 기준으로 시간대별 대관료를 더하고, 시설보증금은 예약 한 건당 한 번만 받습니다.<br>신청 후 24시간 안에 문자로 안내받은 계좌에 두 금액을 함께 입금해 주세요. 담당자가 입금을 확인한 뒤 예약을 확정합니다.</dd></div>
-        <div><dt>보증금 반환</dt><dd>퇴실 후 공간과 비품을 확인하고 이용 다음 날 보증금을 돌려드립니다.<br>쓰레기를 정리하지 않으면 3만 원을 뺍니다. 이용자의 고의나 부주의로 시설이나 비품이 파손·분실되면 증빙 자료를 안내한 뒤 실제 수리비나 분실 당시의 물건값을 뺍니다.</dd></div>
+        <div><dt>일반 예약</dt><dd>테라스를 이용하시는 분도 전체 인원에 포함됩니다. 24~35명은 두 동을 함께 예약해 주세요.</dd></div>
+        <div><dt>36~70명 행사</dt><dd>두 동과 야외 공간을 함께 쓰는 행사는 겨울을 제외하고 진행할 수 있습니다. 사전 상담 후 별도 견적을 보내 드립니다.<br>야외 추가 인원은 권장 30명, 최대 35명입니다. 실내외를 합쳐 최대 70명까지 이용하실 수 있습니다. 비가 오거나 다른 사정으로 실내만 이용하실 때는 최대 35명입니다. 주차는 최대 10대입니다.</dd></div>
+        <div><dt>예약 확정</dt><dd>오후 1시를 기준으로 시간대별 대관료를 더하고, 시설보증금은 예약 한 건당 한 번만 받습니다.<br>신청 후 24시간 안에 문자로 안내받은 계좌에 두 금액을 함께 입금해 주세요. 입실까지 24시간 이내라면 입실 전에 입금하실 수 있도록 기한을 따로 정해 문자로 알려 드립니다. 담당자가 입금을 확인한 뒤 예약을 확정합니다.</dd></div>
+        <div><dt>보증금 반환</dt><dd>퇴실 후 공간과 비품을 확인하고 이용 다음 날 보증금을 돌려드립니다.<br>쓰레기를 정리하지 않아 별도로 수거하거나 분류해야 하는 경우에는 3만 원을 뺍니다. 이용자의 고의나 부주의로 시설이나 비품이 파손·분실되면 증빙 자료를 안내한 뒤 실제 수리비나 분실 당시의 물건값을 뺍니다.</dd></div>
         <div><dt>취소·환불</dt><dd>이용 3일 전까지 취소하시면 대관료 전액을, 이틀 전이나 전날에는 50%를 돌려드립니다. 당일 취소하거나 방문하지 않으시면 원칙적으로 대관료를 돌려드리지 않습니다.<br>공간을 이용하지 않으셨다면 보증금은 전액 돌려드립니다. 같은 공간과 시간에 다른 팀의 예약이 확정되면 해당 부분의 취소 수수료도 돌려드립니다. 법령에 따른 청약철회와 환불 등 고객의 권리가 우선합니다.</dd></div>
       </dl>
     </div>
@@ -3563,7 +3568,7 @@ if (root) (async () => {
   const INFO = {
     s1941: { t: 'STUDIO 1941', lo: '경기 수원', href: '#s1941',
       p: '서까래와 나무 기둥을 남겨 고친 1941년 한옥',
-      rows: [['A동 · 메인홀', '20평 · 최대 25명'], ['B동 · 소모임 홀', '8평 · 최대 12명'], ['전체 대여', '최대 35명'], ['A동 · 메인 테라스', '30평'], ['B동 · 느티나무 테라스', '30평']] },
+      rows: [['A동 · 메인홀', '20평 · 권장 20명 · 최대 23명'], ['B동 · 소모임 홀', '8평 · 권장 10명 · 최대 12명'], ['전체 대여', '권장 30명 · 최대 35명'], ['야외 행사', '36~70명 사전 상담 · 겨울 제외'], ['A동 · 메인 테라스', '30평'], ['B동 · 느티나무 테라스', '30평']] },
     forest: { t: 'DADA FOREST', lo: '강원 평창', href: '#forest',
       p: '오대산 가까운 자작나무 숲속 작은 목조 건물 두 동',
       rows: [['A동 · 홀', '20평 · 최대 15명'], ['B동 · 홀', '15평 · 최대 10명'], ['주방 · 바 · 화장실', '7평'], ['전망대 · 바비큐', '4평']] },
@@ -3621,7 +3626,7 @@ if (root) (async () => {
   // 모임 조건 비교용 사실 (구성표·이용 안내 기준)
   const SPEC = {
     s1941: { uses: ['워크숍', '수업·클래스', '소모임', '촬영', '공연'], slots: ['오전', '오후', '야간'],
-      people: n => n <= 12 ? ['ok', 'B동 최대 12명 · A동 최대 25명'] : n <= 25 ? ['ok', 'A동 최대 25명'] : n <= 35 ? ['ok', '전체 대여 시 최대 35명'] : ['no', '전체 최대 35명'] },
+      people: n => n <= 12 ? ['ok', 'B동 권장 10명 · 최대 12명, A동도 가능'] : n <= 23 ? ['ok', 'A동 권장 20명 · 최대 23명'] : n <= 35 ? ['ok', '전체 대여 권장 30명 · 최대 35명'] : n <= 70 ? ['maybe', '겨울을 제외한 야외 행사만 가능 · 두 동 전체 대여 · 사전 상담 후 별도 견적 · 실내만 이용 시 최대 35명'] : ['no', '야외 행사도 최대 70명'] },
     forest: { uses: ['워크숍', '사외 모임', '요가·명상', '소모임'], slots: ['오후', '야간'],
       people: n => n <= 15 ? ['ok', 'A동 홀 최대 15명'] : n <= 25 ? ['maybe', 'A·B동을 나눠 쓰면 25명, 문의 필요'] : ['no', '실내 홀은 최대 15명·10명'] },
     spaceon: { uses: ['전시·팝업', '공연', '수업·클래스', '워크숍', '촬영'], slots: null,
@@ -8941,7 +8946,7 @@ if (root) (async () => {
       name: 'STUDIO 1941', where: '수원 광교산 · 1941년 한옥', addr: '경기 수원시 장안구 상광교동 322 · 주차 A동 6대, B동 4대, 전체 최대 10대',
       map: 'https://map.naver.com/p/search/%EA%B2%BD%EA%B8%B0%20%EC%88%98%EC%9B%90%EC%8B%9C%20%EC%9E%A5%EC%95%88%EA%B5%AC%20%EC%83%81%EA%B4%91%EA%B5%90%EB%8F%99%20322',
       uses: ['워크숍', '수업·클래스', '소모임', '촬영', '공연', '스몰웨딩·가족 행사'],
-      people: n => n <= 12 ? ['ok', 'B동 최대 12명 · A동 최대 25명'] : n <= 25 ? ['ok', 'A동 최대 25명'] : n <= 30 ? ['ok', '25명까지 A동, 26명부터 전체 대여'] : ['maybe', '전체 대여 시 최대 35명'],
+      people: n => n <= 12 ? ['ok', 'B동 권장 10명 · 최대 12명, A동도 가능'] : n <= 23 ? ['ok', 'A동 권장 20명 · 최대 23명'] : n <= 35 ? ['ok', '전체 대여 권장 30명 · 최대 35명'] : n <= 70 ? ['maybe', '겨울을 제외한 야외 행사만 가능 · 두 동 전체 대여 · 사전 상담 후 별도 견적 · 실내만 이용 시 최대 35명'] : ['no', '야외 행사도 최대 70명'],
       slots: [['오전', '09:00~13:00'], ['오후', '13:00~21:00']],
     },
     forest: {
@@ -8960,6 +8965,7 @@ if (root) (async () => {
   };
   const USES = ['워크숍', '사외 모임', '스몰웨딩·가족 행사', '촬영', '수업·클래스', '요가·명상', '전시·팝업', '공연', '소모임'];
   const PEOPLE = [['10명 이하', 10], ['11~15명', 15], ['16~20명', 20], ['21~30명', 30], ['31명 이상', 31]];
+  const STUDIO_PEOPLE = [['10명 이하', 10], ['11~12명', 12], ['13~15명', 15], ['16~20명', 20], ['21~23명', 23], ['24~30명', 30], ['31~35명', 35], ['36~70명', 70], ['71명 이상', 71]];
 
   const mail = (subject, body) => `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   const call = { label: `전화 문의 ${TEL}`, href: `tel:${TEL}` };
@@ -9021,11 +9027,16 @@ if (root) (async () => {
       say: '모임 종류를 선택해 주세요.',
       opts: [...USES.map(use => ({ label: use, to: 'people', set: { use } })), HOME],
     }),
-    people: () => ({
-      say: '인원을 선택해 주세요.',
-      // From a space page's greeting the space is already chosen: on to the date, with no list of matching spaces.
-      opts: [...PEOPLE.map(([label, n]) => ({ label, to: answers.fixed ? 'reqDate' : 'match', set: { people: n, peopleLabel: label } })), HOME],
-    }),
+    people: () => {
+      const studio = answers.fixed ? answers.fixed === 's1941' : SPACES.s1941.uses.includes(answers.use);
+      const groups = studio ? STUDIO_PEOPLE : PEOPLE;
+      return {
+        say: studio ? '테라스를 포함한 전체 인원을 선택해 주세요.\nSTUDIO 1941 일반 예약은 A동 최대 23명, B동 최대 12명, 전체 최대 35명입니다. 36~70명은 겨울을 제외하고 야외를 함께 쓰는 행사에 한해 사전 상담이 필요합니다.' : '인원을 선택해 주세요.',
+        opts: [...groups.filter(([, n]) => answers.fixed !== 's1941' || n <= 70).map(([label, n]) => ({
+          label, to: answers.fixed ? 'reqDate' : 'match', set: { people: n, peopleLabel: label },
+        })), HOME],
+      };
+    },
     match: () => {
       const fits = Object.entries(SPACES)
         .filter(([, sp]) => sp.uses.includes(answers.use))
@@ -9066,7 +9077,8 @@ if (root) (async () => {
       };
     },
     reqDate: () => ({
-      say: answers.kind === 'tour' ? '방문 희망일을 선택해 주세요.' : '이용 희망일을 선택해 주세요.',
+      say: answers.kind === 'tour' ? '방문 희망일을 선택해 주세요.'
+        : answers.fixed === 's1941' ? SPACES.s1941.people(answers.people)[1] + '\n이용 희망일을 선택해 주세요.' : '이용 희망일을 선택해 주세요.',
       form: {
         fields: [{ name: 'date', label: '날짜', type: 'date', min: dayStr(1), max: dayStr(90) }],
         submit: '선택',

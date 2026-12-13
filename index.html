@@ -3595,10 +3595,9 @@ if (root) (async () => {
       ['테라스', [-56.7, 3.32, -6.9], [-58.15, 2.02, -17.6], 53, .48],
       ['느티나무', [-52.9, 3.3, 1.9], [-60.4, 1.9, -7.4], 55, .45],
       ['입구', [-72.3, 2.08, 26.35], [-69.75, 1.85, 11.1], 61, .12],
-      ['주변', [12, 57, 91], [-46, 5, 1], 46],
-      ['배치', [-40, 113, 21], [-40, 1, -3], 52],
-      ['농로', [-52.2, 2.39, 39.85], [-67.4, 1.51, 28.35], 58, .16],
-      ['목장', [-4.7, 2.45, -50.2], [-10.25, 2.3, -32.8], 55, .15]
+      ['주변', [-16, 48, 81], [-62, 3, 3], 45],
+      ['배치', [-59, 103, 15], [-59, 1, -3], 51],
+      ['농로', [-50.9, 2.39, 41.17], [-66.8, .41, 30.06], 58, .16]
     ],
     forest: [
       ['전체', [25, 42, -33], [-7, 1, -4], 35],
@@ -3618,7 +3617,7 @@ if (root) (async () => {
       ['제방길', [62.52, 4.71, 11.37], [53.76, 3.45, -3.3], 48, .21],
       ['임영로', [71.01, 5.37, .02], [63.11, 3.64, -3.76], 53, .23],
       ['지붕', [75, 10.25, 3.15], [61.23, 3.31, -8.46], 42, .41],
-      ['계단', [78.81, 5.31, 3.74], [67.2, 2.49, 1.02], 52, .21]
+      ['계단', [66, 11.3, 16.3], [70.55, 2.49, 6.6], 55, .32]
     ]
   };
   const chosen = { s1941: 0, forest: 0, spaceon: 0 };
@@ -4857,7 +4856,9 @@ if (root) (async () => {
         const pack = 1-snowFade(Math.abs(lane),.39,1.93);
         const depth = .046*drift(x*.41,z*.4) + .055*snowRidge((Math.abs(lane)-2.34)/.84)
           - passage*(.045*pack+.07*wheels);
-        return depth*(1-road)-.24*road;
+        // 농로보다 낮은 물길 위로 마당 적설면이 뻗지 않게 한다.
+        const [center,half]=creekSection(x);
+        return depth*(1-road)-.24*road-1.42*(1-snowFade(Math.abs(z-center)-half,.1,.75));
       }
       // 살구나무 마당부터 자작나무 길까지는 다져진 눈, 양쪽 덤불엔 두터운 둑.
       const a = (x+12.1)*Math.cos(.37)+(z-1.6)*Math.sin(.37);
@@ -5266,7 +5267,18 @@ if (root) (async () => {
     suwonSurface(g,[[-30,-50],[9,-50],[19.9,-44],[18.6,-32],[fieldX(28),28],[-1.8,37.03],[-14.4,27],
       [-22.7,25.8],[-30,25.8]],mat,0,8);
   }
-  // 동쪽 목장과 남쪽 진입로를 열어 두고, 서북쪽 숲은 평지 너머에서 능선까지 이어 붙인다.
+  // 농로 굽이의 작은 다리를 지나면 물길이 도로 반대편으로 이어진다.
+  // x별 중심 z와 남북 단면의 반폭. 풀에 가려진 폭과 깊이는 거리뷰에서 추정했다.
+  const creekLine=[[-65,19,1.8],[-51,22.6,1.9],[-42,25.4,1.96],[-36,29,2.06],
+    [-33,29.72,1.9],[-23,29.72,1.9],[-16,30.74,2.1],[-13,33.12,2.47],
+    [30,67.34,2.47],[36,77.5,2.7],[47,88.6,2.45]];
+  function creekSection(x) {
+    const i=creekLine.findIndex(p=>p[0]>=x);
+    if(i<=0) return [i===0?19:88.6,0];
+    const [a,z0,w0]=creekLine[i-1], [b,z1,w1]=creekLine[i], t=(x-a)/(b-a);
+    const end=smooth(x,-65,-58)*(1-smooth(x,41,47));
+    return [z0+(z1-z0)*t,(w0+(w1-w0)*t)*end];
+  }
   function suwonLandscape(g) {
     const canopy=forestCanopy(g);
     const grid=(x,z)=>{
@@ -5276,18 +5288,30 @@ if (root) (async () => {
       const row=r=>suwonGrid[r][i]*(1-u+i)+suwonGrid[r][i+1]*(u-i);
       return row(j)*(1-v+j)+row(j+1)*(v-j);
     };
-    // 표고 타일 한 칸보다 작은 절토·성토 경계는 평탄한 대지, 진입로와 농장 배치에 맞춘다.
+    // 표고 타일 한 칸보다 작은 절토·성토 경계는 평탄한 대지, 진입로와 농로에 맞춘다.
     const blend=(x,z)=>smooth(Math.max(-x-65,-z-75,x-100,z-90,Math.min(-x-32,19-z),Math.min(-x-48,z-60)),0,36);
     const height=(x,z)=>-.032+blend(x,z)*(grid(x,z)+drift(.096*x,.093*z)*.85);
     const pos=[],shade=[],uv=[],indices=[];
-    const n=100;
-    for(let b=0; b<=n; b++)for(let a=0; a<=n; a++){
-      const x=(a-n/2)*5, z=(b-n/2)*5, h=height(x,z);
-      const woods=smooth(Math.max(-x-25,Math.min(-z-46,20-x)),0,12);
-      const t=1-.39*blend(x,z)-.39*woods+.089*drift(x*.25,z*.25);
-      pos.push(x,h,z);shade.push(t*.94,t,t*.92);uv.push(x/14,z/14);
-      const i=b*(n+1)+a;
-      if(a && b)indices.push(i-n-2,i-1,i,i-n-2,i,i-n-1);
+    // 기존 지형 격자 사이에 하상 단면을 넣어 땅과 둑의 가장자리를 공유한다.
+    for(let x=-250;x<=250;x+=x>=-65 && x<50?1:5){
+      const [center,half]=creekSection(x);
+      const rows=[];
+      for(let z=-250;z<=10;z+=5)rows.push([z,0]);
+      for(let i=1;i<9;i++)rows.push([10+(center-half-10)*i/9,0]);
+      for(const [f,depth] of [[-1,0],[-.91,.82],[-.56,1.02],[0,1.24],[.58,1.04],[.92,.81],[1,0]])
+        rows.push([center+f*half,depth*Math.min(1,half)]);
+      for(let i=1;i<9;i++)rows.push([center+half+(95-center-half)*i/9,0]);
+      for(let z=95;z<=250;z+=5)rows.push([z,0]);
+      const stride=rows.length;
+      for(const [j,[z,depth]] of rows.entries()){
+        const woods=smooth(Math.max(-x-25,Math.min(-z-46,20-x)),0,12);
+        const t=1-.39*blend(x,z)-.39*woods+.089*drift(x*.25,z*.25);
+        const i=pos.length/3;
+        pos.push(x,height(x,z)-depth,z);uv.push(x/14,z/14);
+        if(depth>0)shade.push(t*.74,t*.56,t*.53);
+        else shade.push(t*.94,t,t*.92);
+        if(i>=stride && j)indices.push(i-stride-1,i-stride,i,i-stride-1,i,i-1);
+      }
     }
     const land=new THREE.BufferGeometry();
     land.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -5313,7 +5337,7 @@ if (root) (async () => {
       const x=i*7.7+6*rng(),z=j*7.7+6*rng();
       const d=Math.hypot(x,z);
       if (d>171 || (x>-31 && z>-55 && x<101 && z<96))continue;
-      if(x<=-31 && x>=-62 && Math.abs(z-roadZ(x))<6.6)continue;
+      if(x<=-31 && x>=-65 && (Math.abs(z-roadZ(x))<6.6 || Math.abs(z-creekSection(x)[0])<3.4))continue;
       if (x>0 && z>-72 && x<106 && z<120)continue;
       if (x>20 && z<-45 && x<65 && z>-102)continue;
       if (z>38 && x>-51 && x<80)continue;
@@ -5321,322 +5345,120 @@ if (root) (async () => {
       const scale=(3.1+2.87*rng())*(1+smooth(d,66,165)*.81);
       canopy(x,height(x,z),z,scale,rng()*6.28);
     }
-    // 농장 남쪽에서 꺾이는 농로와 동쪽 밭을 돌아 올라가는 좁은 길.
+    // 스튜디오 남쪽 농로와 동쪽 밭을 돌아 올라가는 좁은 길.
     const country=M('#d8cab4',{map:pebbles});
     countryLane(g,farmRoad,3.45,country,.041);
     countryLane(g,[[49.7,85.7],[51,80.6],[61.1,62.7],[72.8,50.1],[85.9,40.5],[91.6,31.7],
       [92.8,23.6],[92.7,-10],[91.1,-29.4],[88.9,-39.6],[80.3,-75]],3.3,country,.037);
     countryLane(g,[[22,-75],[40,-59],[55.6,-45],[88.7,-39.65],[100,-41.5]],3.4,country,.032);
-    countryLane(g,[[50,-50.2],[54.6,-37.9],[55.6,-26],[54.6,-13.5],[50.7,-.8]],3.75,country,.038);
-    // 북쪽 도로 위의 밭고랑과 사진에 보이는 작은 두 동의 지붕.
-    const earth=groundMat('trail'), ridgeMat=groundMat('range');
-    suwonSurface(g,[[56,-60],[73,-56.6],[77,-44.9],[57,-48.3]],earth,.011);
-    for(let i=0;i<6;i++) {
-      const x=57.45+i*.31,z=-59+i*1.9;
-      suwonSurface(g,[[x,z],[x+15,z+3],[x+15.4,z+4.24],[x+.04,z+1.18]],ridgeMat,.024);
-    }
-    const shadeCloth=M('#364445',{roughness:.94});
-    for (const [x,z,w,d] of [[69,-35,15.5,8.2],[69.2,-24.6,12.35,10.9]]) {
-      const net=new THREE.Group();
-      net.position.set(x,0,z);net.rotation.y=-.042;g.add(net);
-      box(w,2.58,d,shadeCloth,0,1.27,0,net);
-      snowLayer(net,w-.1,d-.1,0,2.56,0,.09);
-    }
     for(const [x,z] of [[60,-40],[60,-29],[61,-17],[58,-10],[65,-13],[71,16],[74,27],[81,31],
-      [90,19],[89,4],[88,-7],[26,-55],[17,-49],[4,-51],[-7,-52],[-18,-51],[-30,-49],[-58,25],[-61,35],[10,-59],[18,-56],[1,-57],[-10,-58],[84,-55],[89,-61],[21,-63]]){
+      [90,19],[89,4],[88,-7],[26,-55],[17,-49],[4,-51],[-7,-52],[-18,-51],[-30,-49],[10,-59],[18,-56],[1,-57],[-10,-58],[84,-55],[89,-61],[21,-63]]){
       canopy(x,height(x,z),z,3.5+1.86*rng(),rng()*6.28);
     }
     // 숲은 농로 안쪽에 이어지고, 남쪽 밭의 시야는 열어 둔다.
     for(let i=0;i<23;i++) {
       const x=-52+rng()*20, z=-49+rng()*77;
-      if(Math.abs(z-roadZ(x))>5.9) canopy(x,height(x,z),z,5.6+2*rng(),rng()*6.28);
+      if(Math.abs(z-roadZ(x))>5.9 && Math.abs(z-creekSection(x)[0])>3.4) canopy(x,height(x,z),z,5.6+2*rng(),rng()*6.28);
     }
+    for (const [x,z] of [[-64,27],[-61,35],[-69,31]]) canopy(x,height(x,z),z,4.6,rng()*6.28);
+    suwonCreek(g);
+  }
+  function suwonCreek(g) {
     const saved=seed;
-    for(let i=0;i<18;i++){
-      const x=-32+i*2.65;
-      const z=roadZ(x)+6.8+rng()*2.57;
-      if (x<-22) canopy(x,0,z,1.85+1.54*rng(),rng()*6.28);
-      else if (i%3===0) {
-        const pine=new THREE.Group();
-        pine.position.set(x,.01,z); pine.scale.set(1.15,.62,1.15);g.add(pine);
-        decid(pine,0,0,1,0);
+    seed=194106;
+    const concrete=M('#c3bcaa',{map:pebbles}), rock=M('#807b6d',{vertexColors:true});
+    const masonry=['#847f70','#948b79','#766f63'].map(c=>M(c,{map:pebbles}));
+    // 도로와 물길이 교차하는 곳에는 낮은 턱이 있는 콘크리트 상판만 놓는다.
+    const bridge=new THREE.Group();
+    bridge.position.set(-34.74,0,29.13);bridge.rotation.y=-.355;g.add(bridge);
+    box(3.94,.31,5.16,concrete,0,-.098,0,bridge);
+    for(const side of [-1,1]) box(.2,.168,4.6,concrete,side*1.86,.126,0,bridge);
+    const bank=(x,side)=>{
+      const [z,r]=creekSection(x);
+      return V(x,0,z+side*r);
+    };
+    // 윗면은 연속된 콘크리트 턱, 맞은편은 줄눈이 어긋나는 석축이다.
+    const across=V(Math.cos(.355),0,Math.sin(.355));
+    for(const side of [-1,1]) for(const [i,p] of creekLine.entries()){
+      if(i===0)continue;
+      const a=Math.max(-58,creekLine[i-1][0]),b=Math.min(41,p[0]);
+      const start=bank(a,side),end=bank(b,side);
+      // 다리의 양 옆면에서 둑이 끝나야 비스듬한 쪽 모서리에도 틈이 없다.
+      const u=start.clone().sub(bridge.position).dot(across),v=end.clone().sub(bridge.position).dot(across);
+      if(u>=-1.91 && v<=1.91)continue;
+      if(u<-1.91 && v>-1.91)end.lerp(start,(v+1.91)/(v-u));
+      else if(u<1.91 && v>1.91)start.lerp(end,(1.91-u)/(v-u));
+      const d=end.clone().sub(start);
+      const wall=new THREE.Group(), len=d.length();
+      wall.position.copy(start);wall.rotation.y=-Math.atan2(d.z,d.x);g.add(wall);
+      box(len+.028,.165,.35,concrete,len/2,-.014,0,wall);
+      if(side<0)box(len+.02,.86,.24,concrete,len/2,-.51,0,wall,false);
+      else for(let row=0;row<3;row++){
+        for(let x=0;x<len-.001;) {
+          const w=Math.min(len-x,.49+.53*rand());
+          box(Math.max(.001,w-.008),.29,.26+rand()*.06,masonry[Math.floor(rand()*3)],x+w/2,-.245-row*.3,-.078,wall,false);
+          x+=w;
+        }
+      }
+    }
+    // 초여름에는 풀과 돌 사이로 좁은 수면만 간간이 보인다.
+    const edges=[[],[]],blades=[],colors=[];
+    function rush(x,y,z,h) {
+      for(let j=0;j<12;j++){
+        const a=rand()*6.28, dx=Math.sin(a),dz=Math.cos(a),l=h*(.46+.63*rand()), w=.014+.032*rand();
+        const b=l*(rand()*.72+.1),c=.72+.6*rand();
+        blades.push(x-dz*w,y,z+dx*w,x+dz*w,y,z-dx*w,x+dx*b,y+l,z+dz*b);
+        colors.push(.41,.47,.32,.52,.59,.41,c,c,c*.85);
+      }
+    }
+    for(let i=-224;i<=164;i++){
+      const x=i*.25, [z,r]=creekSection(x), sway=.19*Math.sin(x*.78)+.11*drift(x,.16*z);
+      for(const side of [-1,1]){
+        edges[(side+1)/2].push([x,z+sway+side*(.39+.13*drift(x,z)+rand()*.16)]);
+        if(x>-37 && x<-32) continue;
+        const boulder=new THREE.Mesh(TG.tuft,rock);
+        const size=.075+.27*rand();
+        boulder.position.set(x,-1.113+size*.18,z+sway+side*(.28+rand()*.94));
+        boulder.scale.set(size,size*.78,size*1.27);boulder.rotation.y=rand()*6;g.add(shade(boulder));
+        const lush=.52+.4*Math.sin(x*1.23+side)+.16*drift(x*.42,z);
+        for(let j=0;j<3;j++)rush(x+rand()*.26,-.99,z+side*r*(.24+rand()*.59),.64+.92*lush);
+        if(rand()<.63)rush(x,-.07,z+side*(r+.2+rand()*.31),.18+.49*lush);
+      }
+    }
+    // 농로 옆 녹지와 안내판 아래의 낮은 풀로 포장 끝을 드러낸다.
+    for(let i=0;i<520;i++){
+      const x=-2.76+rand()*21,z=roadZ(x)-2.38-rand()*2.42;
+      if(x>fieldX(z)+.2)rush(x,-.046,z,.11+rand()*.22);
+    }
+    const ripple=canvasTex((ctx,n)=>{
+      ctx.fillStyle='#b6beba';ctx.fillRect(0,0,n,n);
+      for(let i=0;i<1150;i++){
+        ctx.fillStyle=i%5===0?'#edffff8c':'#294c4c22';
+        ctx.beginPath();ctx.ellipse(rand()*n,rand()*n,1+rand()*13,.35+rand()*.75,.48,0,Math.PI*2);ctx.fill();
+      }
+    },1,1,256);
+    const water=M('#617970',{map:ripple,bumpMap:ripple,bumpScale:.036,roughness:.52});
+    suwonSurface(g,[...edges[0],...edges[1].reverse()],water,-1.035,2.7);
+    const grass=new THREE.BufferGeometry();
+    grass.setAttribute('position',new THREE.Float32BufferAttribute(blades,3));
+    grass.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));grass.computeVertexNormals();
+    const reeds=seasonalLeaf('#a6ab65','#76964a','#af9255');
+    reeds.side=THREE.DoubleSide;leafCycle.get(reeds).snow='#b8aa87';
+    const mesh=new THREE.Mesh(grass,reeds);mesh.receiveShadow=true;g.add(mesh);
+    // 맞은편의 낮게 다듬은 나무. 냇가에서 수관 아래로 줄기가 보인다.
+    const needles=foliageMaterial(groundMat('range'),'leaf');
+    for(let x=-29;x<28;x+=3.42+rand()*2.26) {
+      const base=bank(x,1), h=1.47+rand()*.84;
+      base.z+=1.18+rand()*1.26;
+      const fork=base.clone().add(V(-.08,h*.34,.04));
+      limb(g,base.clone().add(V(0,-.09,0)),fork,.104);
+      for(let j=0;j<6;j++){
+        const tip=base.clone().add(radial(j*2.4,j?.56+rand()*.44:.08,h*(j?.67+rand()*.23:1)));
+        limb(g,fork,tip,.054);
+        crown(g,tip,.87+rand()*.38,.47+rand()*.32,needles,TG.foliage);
       }
     }
     seed=saved;
-  }
-  function suwonFarm(g) {
-    // 상광교동 322 항공사진과 2026년 6월 남쪽 농로 거리뷰. 기존 울타리를 따라 밭, 하우스, 축사 순이다.
-    const farm = new THREE.Group();
-    // 본채를 기준으로 항공사진의 긴 하우스 양 끝과 축사 모서리를 대조한 위치.
-    farm.position.set(9.3, .03, -3);
-    farm.rotation.y = -.34;
-    g.add(farm);
-    const steel = M('#818481', { roughness:.7, metalness:.15 });
-    const fabric = M('#ffffff', { vertexColors:true, flatShading:false, side:THREE.DoubleSide });
-    const poly = M('#f5f9fc',{ vertexColors:true, flatShading:false, roughness:.56,
-      side:THREE.DoubleSide, transparent:true, opacity:.56, depthWrite:false });
-    function soil(spring, green, autumn, snow) {
-      const m = M(green, { vertexColors:true, map:turf, side:THREE.DoubleSide, flatShading:false });
-      leafCycle.set(m, { spring, green, autumn, snow });
-      return m;
-    }
-    // 얇은 피복과 밭고랑은 재질마다 한 메시로 그린다. 지붕의 적설은 기존 단면을 공유한다.
-    const groups = new Map();
-    function point(mat,x,y,z,color,tone=1) {
-      if (!groups.has(mat)) groups.set(mat,{p:[],c:[],uv:[],f:[]});
-      const {p,c,uv} = groups.get(mat), rgb = new THREE.Color(color);
-      p.push(x,y,z); c.push(rgb.r*tone,rgb.g*tone,rgb.b*tone); uv.push(x/5,z/5);
-      return p.length/3-1;
-    }
-    function quad(mat,a,b,c,d) { groups.get(mat).f.push(a,b,d,b,c,d); }
-    function panel(color,...corners) { quad(fabric,...corners.map(p=>point(fabric,...p,color))); }
-    function patch(mat,y,poly,color=0xffffff) {
-      const loop=poly.map(([x,z])=>new THREE.Vector2(x,z));
-      const ids=poly.map(([x,z])=>point(mat,x,y,z,color,.97+.065*drift(x,z)));
-      for (const [a,b,c] of THREE.ShapeUtils.triangulateShape(loop,[])) groups.get(mat).f.push(ids[a],ids[c],ids[b]);
-    }
-    const loam=soil('#b19b7f','#b29e83','#aa9070','#d6d9d9');
-    const crops=soil('#94a46a','#758956','#ae8a59','#ebeff2');
-    const mud=soil('#806b57','#85705b','#83654d','#a59e91');
-    patch(loam,0,[[1.7,-47.1],[4.7,-57.5],[17.3,-57],[19.1,-46.9],[26,-43.3],
-      [26.5,-25],[40.1,-23],[39.9,25],[45.4,25.6],[45,46.4],[26.4,45.6],
-      [14.1,42.2],[6.7,40],[2.65,38.1],[2.1,32.3],[.73,6.9]]);
-    // 1941 쪽의 좁은 텃밭과 하우스 남쪽의 두둑. 밭 끝과 잎 높이를 조금씩 어긋나게 한다.
-    function bed(x,start,end,width,i,skew=0) {
-      const n=Math.ceil((end-start)/2.35);
-      let last;
-      for(let j=0;j<=n;j++) {
-        const z=start+(end-start)*j/n, v=drift(x*.51,z*.39);
-        const mid=x+.049*v+skew*j/n, r=width*(.44+.034*v);
-        const row=[point(crops,mid-r,.016,z,0xffffff,.52),
-          point(crops,mid,(j===0||j===n) ? .025 : .16+.037*v+.031*Math.sin(i+j),z,0xffffff,.94+.14*v),
-          point(crops,mid+r,.016,z,0xffffff,.68)];
-        if (j) for(let k=0;k<2;k++) quad(crops,last[k],row[k],row[k+1],last[k+1]);
-        last=row;
-      }
-    }
-    for(let i=0;i<4;i++) {
-      bed(2.26+i*.74,-45.8+.33*Math.sin(i),5.61+.19*i,.7,i,-.82);
-      bed(1.47+i*.76,7.2+.36*Math.sin(i),32.1+.23*i,.72,i,1.16);
-    }
-    for(let i=0;i<9;i++) bed(5.86+i*.89,7.14-.105*i,39+.304*i,.86,i,.61);
-    const pen=[[27.3,15.8],[39.14,15.8],[39.14,25.3],[44.81,25.3],[44.81,45.48],[27.3,44.8]];
-    patch(mud,.019,pen);
-    patch(loam,.013,[[14.4,16],[20.8,16],[24.7,29],[26.8,44.94],[21.7,44.2],[14.2,42]],0xfff4e3);
-    patch(loam,.02,[[14.5,16.8],[19.3,16.8],[20.1,35.8],[14.6,36.2]],0xe6d6bd);
-    for(const dx of [-.89,.89]) {
-      const track=[[19.35,16.8],[20.4,21.4],[21.9,29.1],[22.3,35.2],[22,43.6]];
-      patch(loam,.026,[...track.map(([x,z])=>[x+dx-.17,z]),
-        ...track.reverse().map(([x,z])=>[x+dx+.17,z])],0xfffbec);
-    }
-
-    // 항공사진의 밝은 골조 자리에 2026년 6월 거리뷰에서는 검은 차광막이 걸려 있다.
-    patch(loam,.012,[[39.95,-11.5],[53.87,-10.9],[53.62,25.3],[39.18,25.3]],0xfff9ee);
-    patch(loam,.022,[[40.24,-11.07],[53.51,-10.56],[53.27,24.88],[39.56,24.88]],0xdad5cf);
-    // 동쪽 경작지의 가로 두둑과 남쪽 긴 두둑. 도로 굽이 안쪽에서 밭이 좁아진다.
-    patch(loam,0,[[54.21,-5.8],[62.3,-5.1],[66.74,3.2],[67.72,21],[63.1,27.53],
-      [68,29.2],[68.1,42.7],[65.5,59.9],[61,62],[52,61.7],[45.4,46.55],[45.8,26.08],[53.82,25.42]]);
-    for(let i=0;i<16;i++){
-      const z=-4.28+i*1.83, left=54.18, right=66.52-Math.max(0,3-z)*.53-Math.max(0,z-20)*.83;
-      const width=i%4===0?1.52:1.04;
-      patch(crops,.02,[[left,z],[right,z+.17],[right,z+width],[left,z+width]],i%3===0?0xa3b492:0xe7dfc5);
-    }
-    for(let i=0;i<10;i++) bed(46.42+i*.86,26.64+.11*i,46+i*1.36,.75,i,1.4);
-    for(let i=0;i<10;i++) bed(55.17+i*.92,i>=7?43.1:30+.55*Math.cos(i),60.7-.037*i,.79,i,.64);
-    patch(loam,0,[[47.5,-30.7],[55.5,-36.9],[53.6,-49],[63.5,-55.6],
-      [84.8,2.4],[79.5,5.7],[62.5,-1.7]],0xe6d8ce);
-    // 남서편 농로 건너편에도 멀리 보이는 밭이 이어진다.
-    patch(loam,0,[[-27,46],[-10,47],[9,54],[25,61],[16,68],[-5,69],[-25,78]],0xe2d7c4);
-    for(let i=0;i<39;i++){
-      const x=-26+i*1.21;
-      bed(x,48.4+Math.max(0,x+12)*.41,68.17+Math.max(0,-x-8)*.42-.11*Math.max(0,x),1.13,i,2.25);
-    }
-    const rail=(x,y,z,w,h,d)=>box(w,h,d,steel,x,y,z,farm,false);
-    function tunnel(x,r,back,front,eave,rise,base,kind='barn',across=false) {
-      // 천막 지붕은 재봉선을 따라 살짝 처지고 양 끝에만 박공막이 남는다.
-      const house=kind==='house'||kind==='blue', east=kind==='east';
-      const skin=house ? poly : fabric;
-      const place=(a,y,b)=>across ? [b,y,-a] : [a,y,b];
-      const rod=(a,y,b,w,h,d)=>rail(...place(a,y,b),across?d:w,h,across?w:d);
-      const film=(color,...v)=>quad(skin,...v.map(p=>point(skin,...place(...p),color)));
-      const bays=east?14:Math.ceil((front-back)/(house?2.55:4.4)), steps=12;
-      const edge=(k,z,dy=0)=>{
-        const t=Math.PI*k/steps;
-        return place(x-r*Math.cos(t),eave+rise*Math.sin(t)+dy,z);
-      };
-      let last,cap;
-      for(let j=0;j<=bays*2;j++) {
-        const z=back+(front-back)*j/(2*bays), row=[],snow=[];
-        for(let k=0;k<=steps;k++) {
-          const t=Math.sin(k*Math.PI/steps), sag=j%2 ? -.064*t : 0;
-          const tone=(j%2?1.02:.82)*(.83+.17*t)+.033*drift(j,k);
-          row.push(point(skin,...edge(k,z,sag),base,tone));
-          if(j && k) quad(skin,last[k-1],row[k-1],row[k],last[k]);
-          if(!(j%2) && k>=2 && k<=10) {
-            const dy=(k===2||k===10) ? -.012 : .074+.028*drift(j,k);
-            snow[k]=point(C.snow,...edge(k,z,dy),0xffffff);
-            if(j && k>2) quad(C.snow,cap[k-1],snow[k-1],snow[k],cap[k]);
-          }
-        }
-        last=row;
-        if(j%2) continue;
-        cap=snow;
-        // 투명 시트 안쪽의 아연도금 아치와 차광막 바깥의 파란 고정띠 13개.
-        if(house || (east && j && j<2*bays)) {
-          const radius=east ? .064 : .027,dy=east ? .019 : -.023,tint=east?'#516c9f':'#717e80';
-          let left,right;
-          for(let k=0;k<=steps;k++) {
-            const a=point(fabric,...edge(k,z-radius,dy),tint),b=point(fabric,...edge(k,z+radius,dy),tint);
-            if(k) quad(fabric,left,right,b,a);
-            left=a;right=b;
-          }
-        }
-        const gauge=house ? .044 : east ? .087 : .068;
-        for(const s of [-1,1]) rod(x+s*(r-.072),eave/2,z,gauge,eave,gauge);
-        if(!j || j===2*bays) {
-          const hub=point(skin,...place(x,eave,z),base,.61);
-          const rim=row.map((_,k)=>point(skin,...edge(k,z),base,.78));
-          for(let k=1;k<=steps;k++) groups.get(skin).f.push(hub,rim[k],rim[k-1]);
-          rod(x,eave,z,2*r,.077,.075);
-          if(house) film('#b4bfb8',[x-r,0,z],[x+r,0,z],[x+r,eave,z],[x-r,eave,z]);
-        }
-      }
-      for(const s of [-1,1]) {
-        const a=x+s*r;
-        if(house) {
-          film(kind==='blue'?'#6685a0':'#c5d0cc',[a,0,back],[a,0,front],[a,eave,front],[a,eave,back]);
-          const inset=a-s*.094;
-          panel('#536d71',...[[inset,.54,back],[inset,.54,front],[inset,.91,front],[inset,.91,back]].map(p=>place(...p)));
-          rod(a,.51,(back+front)/2,.048,.051,front-back);
-          rod(a,eave,(back+front)/2,.048,.051,front-back);
-        } else if(east) {
-          for(const h of [.39,.75,1.1,eave-.065]) rod(a,h,(back+front)/2,.046,.048,front-back);
-          const inset=a-s*.23;
-          for(let i=0;i<4;i++) {
-            const z0=back+(front-back)*i/4,z1=back+(front-back)*(i+1)/4;
-            panel(i===3?'#394456':'#704538',[inset,0,z0],[inset,0,z1],[inset,.32,z1],[inset,.32,z0]);
-          }
-        } else {
-          rod(a,1.09,(back+front)/2,.058,.071,front-back);
-        }
-      }
-      if(house) {
-        const h=Math.min(eave+rise-.3,2.1);
-        rod(x,eave+rise-.035,(front+back)/2,.044,.045,front-back);
-        for(const z of [back-.031,front+.031]) {
-          film('#bec8c4',[x-.94,0,z],[x+.94,0,z],[x+.94,h,z],[x-.94,h,z]);
-          for(const side of [-1,1]) {
-            rod(x+side*.95,h*.5,z,.049,h,.056);
-            const tall=eave+rise*.8;
-            rod(x+side*r*.6,tall*.5,z,.035,tall,.037);
-          }
-          rod(x,h,z,1.98,.053,.055);
-          rod(x,(eave+rise)/2,z,.037,eave+rise,.04);
-        }
-      } else {
-        patch(fabric,.034,[[x-r,back],[x+r,back],[x+r,front],[x-r,front]],0x4d4941);
-        if(east) {
-          panel('#5b6062',[x-r,1.49,front],[x+r,1.28,front],[x+r,2.68,front],[x-r,2.54,front]);
-          panel('#a3aba8',[x+r*.56,1.35,front+.02],[x+r,1.28,front+.02],[x+r,2.68,front+.02],[x+r*.56,2.65,front+.02]);
-          for(const z of [back,front]) {
-            for(const h of [.39,.75,1.1]) rail(x,h,z,2*r,.047,.051);
-            for(const u of [-.5,0,.5]) rail(x+r*u,.57,z,.061,1.14,.061);
-          }
-        } else {
-          for(const h of [.47,1.02]) rail(x,h,front,2*r,.059,.064);
-        }
-      }
-    }
-    tunnel(9.32,3.79,-44.98,4.93,1.67,1.88,'#e1edec','house');
-    tunnel(54.3,2.25,5.68,16.64,1.13,1.29,'#dee9e9','house',true);
-    tunnel(65.23,2.38,30.1,42.12,1.03,1.41,'#7496b7','blue');
-    tunnel(18.95,3.51,-24.81,16.12,2.74,1.25,'#41464a');
-    tunnel(26.71,4.23,-18.41,15.87,2.83,1.38,'#393e42');
-    tunnel(35.43,4.47,-18.26,15.73,2.87,1.48,'#42464a');
-    tunnel(46.8,6.87,-10.93,25.05,3.78,1.76,'#30353e','east');
-    // 북쪽 농로를 향한 외쪽지붕 창고. 동쪽 처마가 높고 서쪽 하우스 쪽으로 낮아진다.
-    function cover(poly,color) {
-      panel(color,...poly);
-      quad(C.snow,...poly.map(([x,y,z])=>point(C.snow,x,y+.071,z,0xffffff)));
-    }
-    const north=-42.17,south=-25.1,roofY=x=>3.05+(x-15.68)*.146;
-    const roof=[[15.68,north-.39],[22.56,north-.39],[22.56,south+.21],[15.68,south+.21]]
-      .map(([x,z])=>[x,roofY(x),z]);
-    cover(roof,'#c8c8c0');
-    roof.forEach(([x,y,z],i)=>{
-      const [u,h,v]=roof[(i+1)%4];
-      panel('#933e35',[x,y,z],[u,h,v],[u,h-.197,v],[x,y-.197,z]);
-    });
-    for(const x of [16.02,22.24]) {
-      const h=roofY(x)-.035;
-      panel('#a7aaaa',[x,0,north],[x,0,south],[x,h,south],[x,h,north]);
-      rail(x,h*.5,north,.091,h,.095);
-    }
-    panel('#939994',[16.02,0,south],[22.24,0,south],[22.24,roofY(22.24),south],[16.02,roofY(16.02),south]);
-    panel('#b1b4b2',[16.02,2.36,north],[22.24,2.36,north],[22.24,roofY(22.24),north],[16.02,roofY(16.02),north]);
-    for(const [x0,x1,a,b] of [[16.02,17.78,16.49,17.78],[20.24,22.24,20.24,21.31]]) {
-      panel('#b4b6b5',[x0,0,north],[x1,0,north],[x1,2.36,north],[x0,2.36,north]);
-      const z=north-.089;
-      panel('#d8dad6',[a,.058,z],[b,.058,z],[b,2.36,z],[a,2.36,z]);
-      for(const x of [a,b]) rail(x,1.21,z,.04,2.34,.054);
-      for(const h of [.48,.535,.59,1.72,1.78,1.84])
-        panel('#999e9e',[x0,h,north-.018],[x1,h,north-.018],[x1,h+.023,north-.018],[x0,h+.023,north-.018]);
-    }
-    rail(19.01,2.394,north-.1,5.44,.067,.078);
-    rail(19.06,2.8,north-.18,.31,.104,.23);
-    patch(fabric,.04,[[16.04,north],[22.22,north],[22.22,south],[16.04,south]],0x4e504e);
-    panel('#282b2a',[16.04,0,-38.63],[22.22,0,-38.63],[22.22,3.04,-38.63],[16.04,3.04,-38.63]);
-    patch(loam,.014,[[16.52,-56.83],[21.37,-56.43],[21.46,-52.1],[27.5,-50.9],[30.1,-43.04],
-      [31.25,-23.08],[23.02,-22.8],[22.28,-42.13],[15.91,-42.13]],0xe0dbd1);
-    patch(fabric,.033,[[16.46,-43.37],[21.55,-43.37],[21.55,north-.01],[16.46,north-.01]],0xbebdb5);
-    cover([[22.24,3.01,-40.54],[22.24,3.01,-22.53],[24.03,2.66,-22.53],[24.03,2.66,-40.54]],'#ccc7b6');
-    for(let i=0;i<6;i++) rail(23.83,1.34,-40.38+i*3.53,.077,2.68,.077);
-    for(let i=0;i<7;i++) {
-      const x=22.52+i*2.46;
-      cover([[x,2.79,-22.46],[x,3.01,-18.48],[x+2.46,3.01,-18.48],[x+2.46,2.79,-22.46]],
-        i===0||i===6?'#ada993':'#797a6f');
-      rail(x,1.38,-22.34,.08,2.76,.08);
-    }
-    // 창고 앞 남색 물탱크. 지붕·골조와 색상 버퍼를 공유한다.
-    let ring;
-    for(const [radius,y] of [[.65,.03],[.685,.13],[.685,1.34],[.67,1.4],[.25,1.54],
-      [.25,1.63],[.31,1.64],[.31,1.69],[.002,1.69]]) {
-      const ids=Array.from({length:14},(_,k)=>{
-        const angle=k*Math.PI/7;
-        return point(fabric,25.64+radius*Math.cos(angle),y,-48.85+radius*Math.sin(angle),
-          y>1.62 ? '#273652' : '#32436e');
-      });
-      if(ring) for(let i=0;i<14;i++) {
-        const j=(i+1)%14;
-        quad(fabric,ring[i],ids[i],ids[j],ring[j]);
-      }
-      ring=ids;
-    }
-    // 운동장 동쪽의 꺾임을 따라 목책을 잇고, 축사에 맞닿은 북쪽은 터 둔다.
-    for(let i=1;i<pen.length;i++) {
-      const [x,z]=pen[i], [ex,ez]=pen[(i+1)%pen.length];
-      const d=Math.hypot(ex-x,ez-z), n=Math.ceil(d/3.2);
-      for(let j=0;j<n;j++) rail(x+(ex-x)*j/n,.68,z+(ez-z)*j/n,.083,1.36,.083);
-      for(const h of [.43,.88,1.26])
-        rail((x+ex)/2,h,(z+ez)/2,d,.055,.055).rotation.y=-Math.atan2(ez-z,ex-x);
-    }
-    // 축사 남서 모서리의 아연도금 사료탑. 좁아지는 호퍼와 상부 뚜껑을 한 단면에서 회전시킨다.
-    const sx=24.12, sz=19.08;
-    const profile=[[.13,.75],[.13,1.02],[.86,2.46],[.86,2.53],[.79,2.55],[.83,4.42],
-      [.91,4.44],[.91,4.53],[.19,4.91],[.19,5.03],[.005,5.03]].map(([a,h])=>new THREE.Vector2(a,h));
-    const silo=new THREE.Mesh(new THREE.LatheGeometry(profile,12),steel);
-    silo.position.set(sx,0,sz); farm.add(shade(silo));
-    for(const dx of [-.56,.56]) for(const dz of [-.56,.56]) rail(sx+dx,1.26,sz+dz,.067,2.52,.067);
-    for(const [mat,{p,c,uv,f}] of groups) {
-      const geo=new THREE.BufferGeometry();
-      geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
-      if(mat.vertexColors) geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
-      if(mat.map) geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-      geo.setIndex(f); geo.computeVertexNormals();
-      const mesh=new THREE.Mesh(geo,mat);
-      mesh.castShadow=mat===fabric; mesh.receiveShadow=true;
-      farm.add(mesh);
-    }
   }
   function buildStudio1941() {
     // 기존 항공 배치의 ㄱ자 본채와 남쪽 별채. 테라스의 단차와 가구 간격은 마당 사진에서 추정.
@@ -5972,14 +5794,12 @@ if (root) (async () => {
     for (let i = 0; i <= 17; i++) {
       const x = (i - 8.5) * bay;
       box(.079, 1.84, .092, steelPost, x, .92, 0, fence);
-      if (i < 17) box(bay - (i<6?.34:.092), 1.72, .042, sheet, x + bay/2, .918, 0, fence);
+      if (i > 0 && i < 17) box(bay - (i<6?.34:.092), 1.72, .042, sheet, x + bay/2, .918, 0, fence);
     }
     for (const y of [.32,1.65]) box(44.56,.046,.079,steelPost,0,y,.054,fence);
     snowLayer(fence,44.5,.09,0,1.78,0,.06);
-    // 농로 쪽 첫 철관 프레임과 배수로, 안쪽의 목재 울타리.
-    const marker = group(g,-2.82,0,33.99,.993);
-    for(const x of [-.87,.87]) round(marker,steelPost,x,.9,0,.027,.027,1.8);
-    for(const y of [.19,1.7]) bar(marker,steelPost,[-.98,y,0],[.99,y,0],.053);
+    // 안내판과 걸이는 도로 쪽 첫 철판을 비운 자리에 고정한다. 두 지주는 울타리와 공유한다.
+    const marker=group(fence,-8*bay,0,.105);
     const arrow = M('#fff',{map:canvasTex((c,n)=>{
       c.fillStyle='#653329'; c.fillRect(0,0,n,n);
       c.fillStyle='#fff6e7'; c.fillRect(0,166,n,90);
@@ -5990,7 +5810,7 @@ if (root) (async () => {
     },1,1,256)});
     box(.988,.86,.044,arrow,0,.964,.06,marker);
     for(const y of [.51,1.42])box(1.13,.042,.065,beamWood,0,y,.066,marker);
-    for(const x of [-.34,.34])box(.012,1.52,.012,steelPost,x,.945,.024,marker);
+    for(const x of [-.34,.34])box(.018,1.345,.056,steelPost,x,.984,.012,marker);
     const grate=group(g,-3.96,0,35.31,Math.PI/2-.673);
     box(3.43,.016,.274,metal,0,.05,0,grate,false);
     for(let i=-26;i<=26;i++)box(.028,.013,.276,steelPost,i*.064,.065,0,grate,false);
@@ -6234,15 +6054,66 @@ if (root) (async () => {
       rock(a, 2.96 + 1.3 * Math.cos(t), 0.07, -7.58 + 1.3 * Math.sin(t), 0.36, 0.19, 0.31, i);
     }
     stoneEdge(a,4.1,-6.01,8,0.48); stoneEdge(a,-8.55,-4.64,13,0.39);
-    const hedgeTips = seasonalLeaf('#91aa5e','#537940','#89803c');
-    for (const [x,z,n] of [[4.06,-6.16,8],[-8.52,-4.83,13]]) {
-      snowLayer(a,n*.75,.63,x+(n-1)*.375,.765,z,.164,(u,v)=>.031*Math.sin((u/.75)+(n-1)*.5)+.015*drift(u,z));
-      for (let i = 0; i < n; i++) {
-        box(0.74, 0.49 + Math.sin(i) * 0.07, 0.53, W.hedge, x + i * 0.75, 0.55, z, a);
-        const leaf = new THREE.Mesh(TG.tuft,hedgeTips);
-        leaf.position.set(x + i * 0.75,0.71,z - 0.08); leaf.scale.set(0.54,0.25,0.41); a.add(shade(leaf));
+    // forest-lawn-01의 다듬은 생울타리. 위쪽 새잎은 겨울에 떨어지고 안쪽 잎과 잔가지가 남는다.
+    const hedgeTips=foliageMaterial(seasonalLeaf('#91aa5e','#537940','#89803c'));
+    const hedgeCore=foliageMaterial(seasonalLeaf('#667f3d','#355331','#74633d'));
+    leafCycle.get(hedgeCore).snow='#655d48';
+    let hedgeSeed=18397;
+    const shoot=()=> (hedgeSeed=hedgeSeed*16807%2147483647)/2147483647;
+    // 잎 무리마다 눈이 얹히고 가장자리로 처지도록 아래쪽이 조금 납작한 한 형상을 공유한다.
+    const powder=new THREE.SphereGeometry(1,8,5);
+    const vertices=powder.attributes.position;
+    for(let i=0;i<vertices.count;i++) {
+      const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+      const r=1+.083*Math.sin(x*4.7+z*3.3)*Math.cos(z*4.9-y);
+      vertices.setXYZ(i,x*r,y*(y<0 ? .62 : 1)+.108*Math.sin(x*4+z*2),z*r);
+    }
+    powder.computeVertexNormals();
+    function hedge(parent,x,z,rx,rz,h,root=0) {
+      const plant=frame(parent,x,root,z,.26*(shoot()-.5));
+      const tall=(h-root)*(.92+.15*shoot());
+      const base=V(0,-.046,0), fork=V(.03*(shoot()-.5),tall*.38,0);
+      limb(plant,base,fork,.029);
+      const inner=crown(plant,V(0,tall*.53,0),rx*.84,tall*.43,hedgeCore,TG.tuft);
+      inner.scale.z=rz*.87;
+      function snowTuft(tip,w,d,height) {
+        const tuft=new THREE.Mesh(powder,C.snow);
+        tuft.scale.set(w,height,d);
+        tuft.position.copy(tip);
+        tuft.rotation.set(.28*(shoot()-.5),.86*(shoot()-.5),.32*(shoot()-.5));
+        tuft.receiveShadow=true; plant.add(tuft);
+      }
+      for (let j=0;j<7;j++) {
+        const t=j*2.4+.37*shoot(), r=j ? .49+.22*shoot() : .09;
+        const twig=V(rx*r*Math.cos(t),tall*(.88-r*.31+.19*(shoot()-.5)),rz*r*Math.sin(t));
+        const end=twig.clone().add(radial(t+.31,rx*.22,tall*(.06+.15*shoot())));
+        limb(plant,fork,twig,.014);
+        limb(plant,twig,end,.007);
+        const part=new THREE.Mesh(TG.sprig,j%3===1 ? hedgeCore : hedgeTips);
+        part.position.copy(twig);
+        part.scale.set(rx*.62,tall*(.26+.075*shoot()),rz*.68);
+        part.rotation.set(.48*(shoot()-.5),t,.52*(shoot()-.5));
+        plant.add(shade(part));
+        const top=twig.clone().lerp(end,.63);
+        const w=.385+.278*shoot();
+        snowTuft(top,rx*w,rz*(w+.07),.068+.079*shoot());
+        if (j===2 || j===5) {
+          const sprout=end.clone().add(radial(t-.72,rx*.16,tall*(.1+.07*Math.cos(t))));
+          limb(plant,end,sprout,.005);
+        }
+        if(j%2) {
+          const low=twig.clone().multiply(V(1.25,.77,1.27));
+          limb(plant,twig,low,.007);
+          snowTuft(low,rx*.28,rz*.33,.044+.038*shoot());
+        }
       }
     }
+    // 데크 앞쪽에 새로 추가된 잎의 회전값이 다른 수목 배치에 영향을 주지 않게 한다.
+    const beforeHedges=seed;
+    for (const [x,z,n] of [[4.06,-6.16,8],[-8.52,-4.83,13]]) {
+      for (let i=0;i<n;i++) hedge(a,x+i*.75,z,.46,.319,.855+.029*Math.sin(i),.21);
+    }
+    seed=beforeHedges;
     rock(a, 2.56, 0.38, -11.45, 0.82, 1.18, 0.72, 2);
     // 석축 끝, 현관 오른쪽 돌계단. 주차장부터 마당까지 매 단을 따로 쌓는다.
     const stairZ=stoneLip+1.14;
@@ -6285,12 +6156,8 @@ if (root) (async () => {
       box(.68,.09,.47,stone[i%3],x,-.014,stoneLip,a);
     }
     snowLayer(a,wallLength+.03,.475,wallCenter,.03,stoneLip,.126);
-    for (const u of [-8.16,-7.31,-6.46,-5.61,-4.76,-3.91]) {
-      const v=stoneLip+1.18;
-      box(.81,.58,1.16,W.hedge,u,.3,v,a);
-      for (const sign of [-1,1]) crown(a,V(u,.59,v+sign*.31),.49,.19,hedgeTips,TG.tuft);
-      snowLayer(a,.91,1.25,u,.584,v,.155);
-    }
+    for (const u of [-8.16,-7.31,-6.46,-5.61,-4.76,-3.91])
+      for (const sign of [-1,1]) hedge(a,u,stoneLip+1.18+sign*.31,.49,.35,.685);
     forestTrail(a);
     function grove(u,v,s) { birch(a,u,v,s,forestGrade(u,v)); }
     for (let i=0; i<10; i++) for (const sign of [-1,1]) {
@@ -6442,12 +6309,7 @@ if (root) (async () => {
       // 주차장과 현관 상판 사이로 보이는 기와와 낮은 생울타리. 돌계단 앞은 비운다.
       const border=frame(hallA,-8.21,0,.88,-Math.PI/2);
       edging(0,.35,16,0,border,()=>0);
-      for(let i=0;i<8;i++) {
-        const x=(i-3.5)*.5;
-        box(.51,.39,.49,W.hedge,x,.35,0,border);
-        crown(border,V(x,.52,.06),.32,.112,hedgeTips,TG.tuft);
-      }
-      snowLayer(border,4.02,.55,0,.568,0,.123,(x,z)=>.025*drift(x,z));
+      for(let i=0;i<8;i++) hedge(border,(i-3.5)*.5,0,.307,.245,.568);
 
       // 기와 뒤, 나란히 심은 줄기 사이의 낮은 평벤치.
       const seat=frame(bed,3*step,level(3*step,-pitch/2),-pitch/2,Math.PI/2);
@@ -7226,25 +7088,66 @@ if (root) (async () => {
     const onAve = (z,v) => (z-oz-v*ca)/sa;
     const onQuay = (z,v) => ox+onAve(z,v)*ca-v*sa;
     // 위성 사진의 상단 (525,755)에서 하단 (596,537) 방향. 마당으로 내려가는 축은 북동 약 18도.
-    const stairX=17.08, stairZ=-4.12, stairW=2.57, cornerR=1.82;
+    const stairX=17.08, stairZ=-4.12, stairW=2.57;
     const turnAngle=-Math.atan2(71,218)-bank, sc=Math.cos(turnAngle), ss=Math.sin(turnAngle);
     const stairs=group(quay,stairX,-level,stairZ,turnAngle);
     const edgeL=-stairW/2-1.04, edgeR=stairW/2+.927;
     const lipPoint=x=>new THREE.Vector2(stairX+sc*x,stairZ-ss*x);
     const notch=[new THREE.Vector2(stairX+edgeL/sc-.48,stairZ),lipPoint(edgeL),
       lipPoint(-stairW/2),lipPoint(stairW/2),lipPoint(edgeR),new THREE.Vector2(stairX+edgeR/sc+.34,stairZ)];
+    // 양쪽 보도에서 횡단보도 폭만큼 턱을 낮춘다.
+    const crossX=stairX-.05, crossHalf=1.1, stop=2.61;
+    function curbRamp(shape,side) {
+      const w=crossHalf+.23, left=crossX-side*w, right=crossX+side*w;
+      shape.lineTo(left,-side*2.5); shape.lineTo(left,-side*3.02);
+      shape.lineTo(right,-side*3.02); shape.lineTo(right,-side*2.5);
+      const geo=new THREE.BoxGeometry(2*w,walk,.52,3,1,1), p=geo.attributes.position;
+      for(let i=0;i<p.count;i++) if(Math.abs(p.getX(i))<w-.01) {
+        p.setX(i,Math.sign(p.getX(i))*crossHalf);
+        if(p.getZ(i)*side<0 && p.getY(i)>0)p.setY(i,.012-walk/2);
+      }
+      geo.computeVertexNormals();
+      const ramp=new THREE.Mesh(geo,curb);
+      ramp.position.set(crossX,walk/2,side*2.76); ramp.receiveShadow=true; quay.add(ramp);
+    }
+    // 제방길의 방호벽은 화단 앞을 감싸지 않고 차도 가장자리를 따라 임영로로 돌아간다.
+    const railZ=-2.78, wallStart=notch[3].x+.24, turnEnd=onAve(railZ,4.87)-3.38;
+    function bend(z,v) {
+      const x=onQuay(z,v), r=onAve(z,v)-turnEnd;
+      return new THREE.QuadraticBezierCurve(new THREE.Vector2(x-r,z),new THREE.Vector2(x,z),
+        new THREE.Vector2(x-ca*r,z-sa*r)).getPoints(16);
+    }
+    const turn=bend(railZ,4.87);
+    const apron=new THREE.Shape();
+    apron.moveTo(-70,-stairZ);
+    for(const p of [...notch,...bend(stairZ,5),...bend(-2.5,4.28).reverse()]) apron.lineTo(p.x,-p.y);
+    curbRamp(apron,-1);
+    apron.lineTo(-70,2.5); apron.closePath();
+    paving(quay,apron,curb,walk,walk).castShadow=true;
     function bankSection(side, z1, z2, mat, h, top) {
       const X = z => onQuay(z, -5*side);
       const outline = new THREE.Shape();
       outline.moveTo(side*70,-z1);
       // 상판과 보도, 옹벽을 계단 머리의 실제 사선으로 잘라 첫 단이 보도 밑으로 묻히지 않는다.
       if(side<0 && z1===stairZ) for(const p of notch) outline.lineTo(p.x,-p.y);
+      if(side<0 && z1===2.5)curbRamp(outline,1);
       outline.lineTo(X(z1),-z1); outline.lineTo(X(z2),-z2);
       outline.lineTo(side*70,-z2); outline.closePath();
       return paving(quay,outline,mat,h,top);
     }
-    function railing(parent, a, b, z) {
+    const quayLight=19.88, avenueLight=.62, wallTop=walk+.4585;
+    const copper=M('#a4553a',{metalness:.21,roughness:.54}), trim=M('#bd754b',{metalness:.18,roughness:.55});
+    function railing(parent, a, b, z, lampX) {
       if (b<=a) return;
+      if(lampX!==undefined) {
+        // 두 수평 난간은 등주 양쪽 지주에서 끝나며 콘크리트 받침은 화단 쪽으로 넓어진다.
+        railing(parent,a,lampX-.255,z);
+        railing(parent,lampX+.255,b,z);
+        const side=parent===quay?1:-1, baseZ=z-side*.089;
+        box(.51,.463,.415,concrete,lampX,wallTop-.2315,baseZ,parent);
+        streetLight(parent,lampX,baseZ,side,wallTop);
+        return;
+      }
       const count = Math.ceil((b-a)/1.95), spacing=(b-a)/count;
       for(let i=0;i<count;i++) box(spacing-.013,.463,.237,concrete,a+(i+.5)*spacing,walk+.227,z,parent,true);
       for (const y of [.688,.984]) rod(parent,[a,walk+y,z],[b,walk+y,z],.047,rail);
@@ -7253,43 +7156,35 @@ if (root) (async () => {
     for (const side of [-1,1]) {
       bankSection(side,stairZ,3.37,concrete,level-.064,-.064).castShadow=true;
       bankSection(side,stairZ,3.37,cRoad,.064,0);
-      bankSection(side,stairZ,-2.5,curb,walk,walk);
+      if(side>0)bankSection(side,stairZ,-2.5,curb,walk,walk);
       bankSection(side,2.5,3.37,curb,walk,walk);
       if(side>0)bankSection(side,-.042,.042,line,.008,.01);
-      else strip(quay,stairX+68.04,.084,(stairX-71.96)/2,0,0,line,.013);
       for(const z of [-4.04,3.29]) {
         const v = -side*4.87, end = onQuay(z,-side*5);
         const corner = side<0 && z<0;
         if(corner) {
-          railing(quay,-34,notch[0].x,z); railing(quay,notch[5].x,onQuay(z,v)-cornerR,z);
-          for(const i of [0,1,3,4]) {
-            const p=notch[i], q=notch[i+1], a=p.y+.08, b=q.y+.08;
-            box(p.distanceTo(q)+.01,.463,.237,concrete,(p.x+q.x)/2,walk+.227,(a+b)/2,quay).rotation.y=Math.atan2(a-b,q.x-p.x);
-            for(const y of [.688,.984])rod(quay,[p.x,walk+y,a],[q.x,walk+y,b],.047,rail);
-          }
-          for(const p of notch.slice(1,5))box(.091,.556,.118,rail,p.x,walk+.719,p.y+.08,quay,false);
+          railing(quay,-34,notch[0].x,z);
+          railing(quay,wallStart,turn[0].x,railZ,quayLight);
         }
         else railing(quay, Math.min(57*side,end), Math.max(57*side,end), z);
-        const a = z<0 ? -42 : onAve(2.5,v), b = z<0 ? onAve(-2.5,v) : 20;
+        const a = z<0 ? -42 : onAve(2.5,v), b = corner ? turnEnd : z<0 ? onAve(-2.5,v) : 20;
         box(b-a,walk,.72,curb,(a+b)/2,walk/2,-side*4.64,avenue,false);
-        railing(avenue,z<0?a:onAve(z,v),z<0?onAve(z,v)-(corner?cornerR:0):b,v);
+        railing(avenue,z<0?a:onAve(z,v),corner?turnEnd:z<0?onAve(z,v):b,v,corner?avenueLight:undefined);
       }
     }
-    // 계단 옆 교차로의 둥근 모서리. 제방과 고가의 서로 다른 두 축을 접선으로 잇는다.
-    const bend=(dx,dz)=>new THREE.QuadraticBezierCurve(
-      new THREE.Vector2(dx-cornerR,dz),new THREE.Vector2(dx,dz),
-      new THREE.Vector2(dx-ca*cornerR,dz-sa*cornerR));
-    const baseX=onQuay(-4.12,5), apron=new THREE.Shape();
-    apron.moveTo(baseX,4.12);
-    for(const v of bend(baseX,-4.12).getPoints(10)) apron.lineTo(v.x,-v.y);
-    apron.closePath();
-    paving(quay,apron,concrete,.43,walk).castShadow=true;
-    const turn=bend(onQuay(-4.04,4.87),-4.04).getPoints(10);
+    const wall=new THREE.Shape();
+    for(const [i,p] of [...bend(railZ-.118,4.988),...bend(railZ+.118,4.752).reverse()].entries()) {
+      if(i===0)wall.moveTo(p.x,-p.y); else wall.lineTo(p.x,-p.y);
+    }
+    wall.closePath();
+    paving(quay,wall,concrete,.46,walk+.4585).castShadow=true;
     for(let i=1;i<turn.length;i++) {
-      const a=turn[i-1],b=turn[i],x=(a.x+b.x)/2,z=(a.y+b.y)/2;
-      box(a.distanceTo(b)+.044,.463,.237,concrete,x,walk+.227,z,quay).rotation.y=Math.atan2(a.y-b.y,b.x-a.x);
-      for(const y of [.688,.984])rod(quay,[a.x,walk+y,a.y],[b.x,walk+y,b.y],.047,rail);
-      if(i===5)box(.091,.556,.118,rail,b.x,walk+.719,b.y,quay,false);
+      const a=turn[i-1],b=turn[i];
+      for(const y of [.688,.984]) {
+        const r=b.clone().sub(a).normalize().multiplyScalar(.007);
+        rod(quay,[a.x-r.x,walk+y,a.y-r.y],[b.x+r.x,walk+y,b.y+r.y],.047,rail);
+      }
+      if(i%4===0 && i<16)box(.091,.556,.118,rail,b.x,walk+.719,b.y,quay,false);
     }
     // 사진의 교차로 쪽 계단 단수로 추정한 높이차. 마지막 디딤은 골목 포장에 닿는다.
     const risers=15, run=.435, stairRun=run*(risers-1), topY=level+walk, drop=topY-.034;
@@ -7299,7 +7194,7 @@ if (root) (async () => {
       box(stairW,.021,.038,rail,0,h,-(i+.95)*run,stairs,false);
     }
     for(const x of [-stairW/2+.115,stairW/2-.115]) {
-      const y0=topY-drop/risers, dy=drop*(risers-1)/risers;
+      const y0=topY-drop/(2*risers), dy=drop*(risers-1)/risers;
       for (const y of [y0+.56,y0+.97]) {
         rod(stairs,[x,y,0],[x,y-dy,-stairRun],.038,rail,true);
         rod(stairs,[x,y,0],[x,y,.277],.038,rail);
@@ -7307,11 +7202,12 @@ if (root) (async () => {
       }
       for(const t of [0,.2,.4,.6,.8,1]) {
         const z=-stairRun*t, y=y0-dy*t;
-        rod(stairs,[x,y-.025,z],[x,.97+y,z],.034,rail,true);
+        rod(stairs,[x,y-.12,z],[x,.97+y,z],.034,rail,true);
       }
       for(const [y,z] of [[y0,.277],[y0-dy,-stairRun-.255]]) {
-        rod(stairs,[x,y-.025,z],[x,y+.97,z],.034,rail,true);
-        rod(stairs,[x,y+.97,z],[x,y+.983,z],.041,rail);
+        rod(stairs,[x,y-.12,z],[x,y+.97,z],.034,rail,true);
+        const cap=new THREE.Mesh(new THREE.SphereGeometry(.038,10,6),rail);
+        cap.position.set(x,y+.97,z); stairs.add(cap);
       }
     }
     // 골목 끝 모서리와 측벽을 계단 좌표로 변환해 참의 경사 끝선을 한 번만 그린다.
@@ -7323,15 +7219,22 @@ if (root) (async () => {
     landing.lineTo(edgeR+.019,stairRun+.71);landing.lineTo(end.x,-end.z);landing.closePath();
     paving(stairs,landing,lane,.034,.034);
     for(let i=0;i<6;i++)contact(stairs,-2.08+i*.82,-stairRun,1.97,1.61,.035);
-    // 제방길의 붉은 등주. 길 쪽에는 긴 조명, 반대편에는 짧은 곡선 팔에 걸린 사각 등.
-    const copper=M('#a4553a',{metalness:.21,roughness:.54}), trim=M('#bd754b',{metalness:.18,roughness:.55});
-    function streetLight(x,z,s) {
-      const post=group(quay,x,walk,z,s===1?0:Math.PI);
-      contact(post,0,0,.83,.8);
+    // 제방길과 임영로의 붉은 등주. 길 쪽에는 긴 조명, 반대편에는 짧은 곡선 팔에 걸린 사각 등.
+    function streetLight(parent,x,z,s,height) {
+      const post=group(parent,x,height,z,s===1?0:Math.PI);
       rod(post,[0,0,0],[0,5.82,0],.073,copper,true);
-      for(const [a,b,r] of [[0,.16,.24],[.16,.54,.168],[.54,1.06,.137],[1.06,1.29,.185],[1.28,1.53,.103]]) {
-        rod(post,[0,a,0],[0,b,0],r,copper,true);
-        rod(post,[0,b-.05,0],[0,b,0],r+.018,trim);
+      if(height===wallTop) {
+        const profile=[[.185,0],[.185,.07],[.163,.118],[.138,.617],[.111,.65],[.096,.79],
+          [.122,.84],[.157,1.085],[.15,1.15],[.086,1.21],[.078,1.54]];
+        post.add(shade(new THREE.Mesh(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),20),copper)));
+        for(const [y,r] of [[.068,.194],[.126,.172],[.622,.147],[.805,.118],[1.21,.099]])
+          rod(post,[0,y,0],[0,y+.031,0],r,trim);
+      } else {
+        contact(post,0,0,.83,.8);
+        for(const [a,b,r] of [[0,.16,.24],[.16,.54,.168],[.54,1.06,.137],[1.06,1.29,.185],[1.28,1.53,.103]]) {
+          rod(post,[0,a,0],[0,b,0],r,copper,true);
+          rod(post,[0,b-.05,0],[0,b,0],r+.018,trim);
+        }
       }
       for(const y of [1.56,3.51,3.63,5.21,5.73,5.85])rod(post,[0,y,0],[0,y+.062,0],.108,trim);
       for(const path of [
@@ -7349,13 +7252,43 @@ if (root) (async () => {
       halo(post,0,3.09,-.93,1.46);halo(post,0,5.55,1.53,1.91);
       pointLight(post,0,4.96,1.5,16,'#ffdaad',9);
     }
-    streetLight(21.16,-3.63,1);
-    streetLight(8.11,2.91,-1);
-    for(const z of [-4.19,4.19]) strip(avenue,49,.086,-16.4,z,0,line,.014);
-    for(let i=0;i<6;i++) strip(quay,.444,4.38,stairX-1.33+.69*i,0,0,paint,.02);
+    streetLight(quay,8.11,2.91,-1,walk);
+    // 계단 앞 횡단보도 쪽 신호등 기둥은 턱을 낮춘 유효 폭 바깥, 방호벽 바로 옆에 둔다.
+    const signal=group(quay,wallStart-.113,walk,railZ-.038);
+    const pole=M('#535858',{metalness:.28,roughness:.56}), hood=M('#303434');
+    rod(signal,[0,-.062,0],[0,.06,0],.096,pole);
+    rod(signal,[0,.06,0],[0,3.19,0],.046,pole,true);
+    rod(signal,[0,2.34,0],[-.18,2.34,0],.034,pole);
+    box(.219,.468,.136,hood,-.17,2.34,0,signal);
+    for(const y of [2.232,2.448]) {
+      box(.206,.016,.084,hood,-.17,y+.091,.106,signal);
+      rod(signal,[-.17,y,.068],[-.17,y,.076],.074,y>2.34?M('#a62c28'):M('#1d2824'));
+    }
+    strip(avenue,49,.086,-16.4,-4.19,0,line,.014);
+    strip(avenue,turnEnd+40.9,.086,(turnEnd-40.9)/2,4.19,0,line,.014);
+    // 2026년 5월 제방길 거리뷰와 항공사진. 계단 앞 횡단보도는 차 진행 방향의 두 열이다.
+    const arrow=new THREE.Shape();
+    arrow.moveTo(0,.15);arrow.lineTo(.106,.003);arrow.lineTo(.047,.003);arrow.lineTo(.047,-.15);
+    arrow.lineTo(-.047,-.15);arrow.lineTo(-.047,.003);arrow.lineTo(-.106,.003);arrow.closePath();
+    for(const s of [-1,1]) {
+      const x=crossX+s*(crossHalf+.047)/2;
+      for(let i=-5;i<5;i++)strip(quay,crossHalf-.047,.212,x,s*i*.427,0,paint,.018);
+      for(const shift of [-.196,.196]) {
+        const mark=paving(quay,arrow,paint,.005,.018);
+        mark.position.set(x+shift,.013,s*2.135);mark.rotation.y=s<0?Math.PI:0;
+      }
+      strip(quay,.232,2.35,crossX+s*stop,-s*1.212,0,paint,.018);
+    }
+    strip(quay,crossX-crossHalf+70,.084,(crossX-crossHalf-70)/2,0,0,line,.013);
+    strip(quay,stop-crossHalf+.116,.084,crossX+(crossHalf+stop+.116)/2,0,0,line,.013);
+    const edgeLine=bend(-2.41,4.19);
+    strip(quay,edgeLine[0].x-wallStart,.086,(edgeLine[0].x+wallStart)/2,-2.41,0,line,.014);
+    for(let i=1;i<edgeLine.length;i++) {
+      const a=edgeLine[i-1],b=edgeLine[i];
+      strip(quay,a.distanceTo(b)+.007,.086,(a.x+b.x)/2,(a.y+b.y)/2,Math.atan2(a.y-b.y,b.x-a.x),line,.014);
+    }
     for (const z of [-.12,.12]) strip(avenue,61,.094,-21.52,z,0,line,.018);
     for (const z of [-2.27,2.27]) for (let i = -11; i <= 1; i++) strip(avenue, 2.38, 0.11, i * 4.36, z, 0, paint, 0.024);
-    for (let i = -4; i <= 4; i++) strip(avenue, 1.75, 0.46, 7.11, i * 0.9, 0, paint, 0.026);
     const bridge = group(avenue, 33.2, 0, 0);
     for (const z of [-4.64,4.64]) {
       box(26.4, walk, .72, curb, 0, walk/2, z, bridge, false);
@@ -7404,7 +7337,7 @@ if (root) (async () => {
     nbr(21,-18.2,13.2,7.2,4.2,along);
     nbr(28.7,-9.1,8.1,7,4.8,along);
     nbr(35.3,-.4,9.1,6.4,4.3,along);
-    for (const x of [-13,-7,-1,5,10.5,14.6]) {
+    for (const x of [-13,-7,-1,5,10.5]) {
       decid(quay,x,-3.47,.82,walk);
       contact(quay,x,-3.47,1.58,1.1,walk);
       strip(quay,.9,.71,x,-3.47,0,C.soil,walk+.005);
@@ -8232,7 +8165,10 @@ if (root) (async () => {
   function viewFor(key, index = chosen[key]) {
     const area = fullOn ? fsEl : stageOf(key), aspect = area.clientWidth / area.clientHeight || 1.45;
     const [, pos, target, angle = 35, span] = VIEWS[key][index];
-    const t = V(...target), offset = V(...pos).sub(t);
+    const t = V(...target);
+    // 세로 전체 화면에서는 도로 오른쪽의 울타리와 안내판까지 보이도록 시선을 안쪽으로 돌린다.
+    if (key==='s1941' && index===6) t.lerp(V(-56,1,31.8),.77*(1-smooth(aspect,.42,.87)));
+    const offset = V(...pos).sub(t);
     // 세로 화면에서 마당 밖으로 카메라를 빼지 않고 렌즈의 화각을 넓힌다.
     const ratio = span ? Math.min(1.55, Math.pow(1.25 / aspect, .72)) : Math.min(1.6, 1.27 / aspect);
     const fov = 2 * Math.atan(Math.tan(angle * Math.PI / 360) * Math.max(1, ratio)) * 180 / Math.PI;
@@ -8640,7 +8576,7 @@ if (root) (async () => {
     catcher.rotation.x = -Math.PI / 2; catcher.position.y = -2.01; catcher.receiveShadow = true; scene.add(catcher);
     buildStudio1941(); buildForest(); buildSpaceOn();
     const suwon=R.plots.find(g=>g.userData.place==='s1941');
-    suwonLandscape(suwon); suwonFarm(suwon);
+    suwonLandscape(suwon);
     R.plots.forEach(batchPlot); addFlurries();
     buildCats(R.plots.find(g => g.userData.place === 's1941'));
     setupPlayer(); setupJourney();

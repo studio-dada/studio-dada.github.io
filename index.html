@@ -3708,7 +3708,6 @@ if (root) {
   const ENDPOINT = 'https://inbox.dada-studio.io/';
   // Voice: formal and short ("~합니다", "선택해 주세요"), no decoration (operator request 2026-11-20).
   const CONSENT = '문의 응대를 위한 개인정보(이름, 연락처, 문의 내용) 수집·이용에 동의합니다. 수집한 정보는 응대 완료 후 3개월 이내에 삭제합니다.';
-  const BOOKING = 'https://dada-studio.io/booking/';
   const STUDIO_BOOKING = { label: '스튜디오1941 네이버 예약', href: 'https://booking.naver.com/booking/10/bizes/1803370', out: true, main: true };
   const CAFE = 'https://cafe1941.github.io/cafe.html';
   // Uses and head counts copy SPEC in dada3d.js; small weddings come from the STUDIO 1941 page.
@@ -3837,7 +3836,7 @@ if (root) {
       return {
         say: '예약할 공간을 선택해 주세요.',
         opts: [
-          ...ids.map(id => ({ label: SPACES[id].name, to: id === 's1941' ? 'studioBooking' : 'otherBooking' })),
+          ...ids.map(id => ({ label: SPACES[id].name, to: id === 's1941' ? 'studioBooking' : 'otherBooking', set: { space: id } })),
           HOME,
         ],
       };
@@ -3853,10 +3852,10 @@ if (root) {
       ],
     }),
     otherBooking: () => ({
-      say: '예약은 예약 페이지에서 안내합니다.\n예약 전 사전 답사도 신청할 수 있습니다.',
+      say: '예약은 전화나 문의로 안내합니다.\n예약 전 사전 답사도 신청할 수 있습니다.',
       opts: [
-        { label: '예약 페이지', href: BOOKING },
-        { label: '사전 답사 신청', to: 'reqSpace', set: { kind: 'tour' } },
+        { label: '대여 문의', to: answers.space ? 'reqDate' : 'reqSpace', set: { kind: 'rent' }, main: true },
+        { label: '사전 답사 신청', to: answers.space ? 'reqDate' : 'reqSpace', set: { kind: 'tour' } },
         call, HOME,
       ],
     }),

@@ -19,16 +19,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- Visitors from the printed CAFE 1941 QR and /booking/ (?from=cafe1941) see the name motion first: once a day, and
-     never with reduced motion. The page waits under paper until name-motion.js starts, at most 3 seconds. -->
+<!-- Visitors from the printed CAFE 1941 QR and /booking/ (?from=cafe1941) see the name motion first, every time they
+     come that way, but never with reduced motion. The page waits under paper until name-motion.js starts, at most 3 seconds. -->
 <style>html.name-motion::before{content:"";position:fixed;inset:0 0 -120px;z-index:9999;background:#f6f3ec}</style>
 <script>
   (function(){
-    var root=document.documentElement, today=new Date().toDateString();
+    var root=document.documentElement;
     if(new URLSearchParams(location.search).get('from')!=='cafe1941') return;
     history.replaceState(null,'',location.pathname+location.hash);
     if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    try{ if(localStorage.getItem('nameMotion')===today) return; localStorage.setItem('nameMotion',today); }catch(e){}
     var show=function(){ root.classList.remove('name-motion'); }, js=document.createElement('script');
     root.classList.add('name-motion');
     js.src='name-motion.js'; js.onerror=show; setTimeout(show,3000);
